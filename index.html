@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creator SMS Audit</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root{
+    --bg:#F4F6F9; --surface:#FFFFFF; --surface2:#EDF0F5;
+    --ink:#171A20; --muted:#5C6472; --faint:#8B93A1; --line:#E1E5EC; --line2:#CBD2DC;
+    --accent:#0A6CDB; --accent-ink:#0A5CB8; --accent-soft:#E3EEFB;
+    --crit:#C0392B; --crit-soft:#FBEAE7; --warn:#8A6100; --warn-soft:#F8EFD8; --ok:#1E7F46; --ok-soft:#E2F3E8;
+    --bubble-blue:#0B6BD6; --bubble-green:#1F9D4D; --bubble-grey:#E7EAF0; --bubble-grey-ink:#171A20;
+    --c-admin:#3E6DDA; --c-automation:#0E9C6B; --c-api:#D0691F;
+    --shadow:0 1px 2px rgba(23,26,32,.05),0 4px 16px rgba(23,26,32,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0E1014; --surface:#171A21; --surface2:#1E222B;
+      --ink:#E9ECF1; --muted:#9AA3B1; --faint:#6E7684; --line:#262B34; --line2:#333A46;
+      --accent:#5CA8FF; --accent-ink:#7CB8FF; --accent-soft:#14273D;
+      --crit:#E4715F; --crit-soft:#33201C; --warn:#D9A94A; --warn-soft:#2E2716; --ok:#4FBE7E; --ok-soft:#14291C;
+      --bubble-blue:#0A5FC4; --bubble-green:#1E8A46; --bubble-grey:#252A33; --bubble-grey-ink:#E9ECF1;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0E1014; --surface:#171A21; --surface2:#1E222B;
+    --ink:#E9ECF1; --muted:#9AA3B1; --faint:#6E7684; --line:#262B34; --line2:#333A46;
+    --accent:#5CA8FF; --accent-ink:#7CB8FF; --accent-soft:#14273D;
+    --crit:#E4715F; --crit-soft:#33201C; --warn:#D9A94A; --warn-soft:#2E2716; --ok:#4FBE7E; --ok-soft:#14291C;
+    --bubble-blue:#0A5FC4; --bubble-green:#1E8A46; --bubble-grey:#252A33; --bubble-grey-ink:#E9ECF1;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  body{background:var(--bg);color:var(--ink);font:16px/1.62 "IBM Plex Sans",-apple-system,"Segoe UI",sans-serif;margin:0;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:900px;margin:0 auto;padding:0 24px 96px}
+  a{color:var(--accent-ink);text-decoration-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+  h1,h2,h3{font-family:"Archivo","IBM Plex Sans",sans-serif;line-height:1.15;text-wrap:balance;margin:0}
+  h1{font-size:clamp(30px,5vw,44px);font-weight:800;letter-spacing:-.015em}
+  h2{font-size:24px;font-weight:700;letter-spacing:-.01em}
+  h3{font-size:17px;font-weight:700}
+  p{margin:0 0 14px}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* header */
+  header{padding:56px 0 8px}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink);margin-bottom:14px}
+  .sub{color:var(--muted);max-width:62ch;margin-top:14px;font-size:17px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+  .chip{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px;white-space:nowrap}
+  .chip b{color:var(--ink);font-weight:500}
+
+  /* verdict */
+  .verdict{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;box-shadow:var(--shadow);padding:22px 26px;margin:34px 0 0}
+  .verdict p:last-child{margin-bottom:0}
+
+  /* sections */
+  section{margin-top:72px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:22px}
+  .sec-no{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--faint)}
+  .lede{color:var(--muted);max-width:66ch}
+
+  /* stat row */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:20px 0}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .stat .v{font-family:"Archivo",sans-serif;font-size:26px;font-weight:800;letter-spacing:-.01em}
+  .stat .k{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+
+  /* tables */
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow);margin:18px 0}
+  table{border-collapse:collapse;width:100%;font-size:14.5px}
+  th{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;font-weight:500;padding:12px 14px;border-bottom:1px solid var(--line2);white-space:nowrap}
+  td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  td.r,th.r{text-align:right}
+  .bar-cell{min-width:140px}
+  .bar-track{background:var(--surface2);border-radius:4px;height:10px;position:relative;overflow:hidden}
+  .bar-fill{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:4px}
+
+  /* charts */
+  .fig{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:20px 20px 14px;margin:20px 0}
+  .fig-title{font-weight:600;font-size:15px}
+  .fig-sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0 6px;font-size:12.5px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .swatch{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .chart-wrap{position:relative}
+  .chart-wrap svg{width:100%;height:auto;display:block}
+  .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;line-height:1.5;padding:8px 11px;border-radius:8px;opacity:0;transform:translate(-50%,-100%);white-space:nowrap;transition:opacity .1s;z-index:5}
+  @media (prefers-reduced-motion: reduce){.tip{transition:none}}
+  .fig details{margin-top:10px;font-size:13px;color:var(--muted)}
+  .fig summary{cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:12px}
+  .axis-label{font-family:"IBM Plex Mono",monospace;font-size:10.5px;fill:var(--faint)}
+  .grid-line{stroke:var(--line);stroke-width:1}
+  .annot{font-size:11px;fill:var(--muted);font-family:"IBM Plex Sans",sans-serif}
+
+  /* failure cards */
+  .fcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);margin:22px 0;overflow:hidden}
+  .fcard>.fbody{padding:20px 24px}
+  .fhead{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid var(--line)}
+  .fhead .fid{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--faint)}
+  .fhead h3{flex:1}
+  .sev{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 10px;white-space:nowrap}
+  .sev.crit{background:var(--crit-soft);color:var(--crit)}
+  .sev.warn{background:var(--warn-soft);color:var(--warn)}
+  .fcard.crit{border-top:3px solid var(--crit)}
+  .fcard.warn{border-top:3px solid var(--warn)}
+  .fix{border-top:1px dashed var(--line2);margin-top:16px;padding-top:12px;font-size:14px;color:var(--muted)}
+  .fix b{color:var(--ink)}
+  .receipt{font-size:14px;color:var(--muted);background:var(--surface2);border-radius:8px;padding:10px 14px;margin:10px 0}
+  .receipt b{color:var(--ink);font-weight:600}
+
+  /* message bubbles */
+  .thread{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:18px 16px 14px;margin:16px 0;display:flex;flex-direction:column;gap:6px}
+  .day{align-self:center;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--faint);margin:10px 0 4px}
+  .msg{align-self:flex-end;max-width:78%;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+  .msg .who{font-size:11px;color:var(--faint);font-family:"IBM Plex Mono",monospace}
+  .bubble{border-radius:18px 18px 4px 18px;padding:9px 14px;font-size:14px;line-height:1.45;color:#fff}
+  .msg.blue .bubble{background:var(--bubble-blue)}
+  .msg.green .bubble{background:var(--bubble-green)}
+  .msg.failed .bubble{background:transparent;border:1.5px dashed var(--crit);color:var(--muted)}
+  .msg.in{align-self:flex-start;align-items:flex-start}
+  .msg.in .bubble{background:var(--bubble-grey);color:var(--bubble-grey-ink);border-radius:18px 18px 18px 4px}
+  .flag.left{align-self:flex-start}
+  .flag{align-self:flex-end;font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 8px;margin-top:1px}
+  .flag.crit{background:var(--crit-soft);color:var(--crit)}
+  .flag.warn{background:var(--warn-soft);color:var(--warn)}
+  .flag.ok{background:var(--ok-soft);color:var(--ok)}
+  .thread-cap{font-size:13px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px dashed var(--line2)}
+
+  /* works-well properties */
+  .props{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:18px 0}
+  .prop{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .prop h3{font-size:15px;margin-bottom:6px}
+  .prop h3 .pn{color:var(--ok);margin-right:6px}
+  .prop p{font-size:13.5px;color:var(--muted);margin:0}
+
+  /* checks table highlight */
+  .check-id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--accent-ink);white-space:nowrap}
+  .blocks{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--crit);white-space:nowrap}
+
+  /* copy before/after */
+  .copy-pair{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:14px 0;background:var(--surface)}
+  .copy-pair>div{padding:14px 16px;font-size:13.5px;line-height:1.55}
+  .copy-pair .before{border-right:1px solid var(--line);background:var(--surface2)}
+  .copy-pair .lbl{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;display:block}
+  .copy-pair .before .lbl{color:var(--crit)}
+  .copy-pair .after .lbl{color:var(--ok)}
+  @media (max-width:640px){.copy-pair{grid-template-columns:1fr}.copy-pair .before{border-right:none;border-bottom:1px solid var(--line)}}
+
+  .note{background:var(--accent-soft);border-radius:10px;padding:14px 18px;font-size:14px;margin:16px 0}
+  .note b{font-weight:600}
+  ul,ol{margin:0 0 14px;padding-left:22px}
+  li{margin-bottom:7px}
+  li::marker{color:var(--faint)}
+  .small{font-size:13px;color:var(--muted)}
+  footer{margin-top:80px;border-top:1px solid var(--line);padding-top:18px;font-size:13px;color:var(--faint)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Benable · Channel Audit · Aug 25, 2026</div>
+  <h1>Creator SMS Audit</h1>
+  <p class="sub">Every text between Benable and creators since portal SMS launched: June 1 to August 25, 2026. What the automation got wrong (with receipts), what the humans got right, what creators wrote back, and the intelligence and alerting layer that closes the gap.</p>
+  <div class="chips">
+    <span class="chip"><b class="num">5,996</b> outbound texts</span>
+    <span class="chip"><b class="num">1,354</b> creator replies</span>
+    <span class="chip"><b class="num">1,571</b> creators · <b class="num">444</b> replied</span>
+    <span class="chip"><b class="num">12</b> weeks</span>
+    <span class="chip"><b>3</b> send paths</span>
+  </div>
+  <div class="verdict">
+    <p><b>The verdict in one line:</b> this channel wins when it behaves like Katie and loses when the machine forgets what the thread already knows. Every failure documented below is a context failure, not a copy failure: the sender didn't know what had already been said, promised, delivered, or scheduled in that exact thread.</p>
+    <p>And one number nobody should skip: the scrappy "it's Tony" texts that ask a question got a measured 42 to 53% reply rate within 48h. The polished Aug 20 invite blast with a link: 2%. Same channel, same week, 25x apart.</p>
+  </div>
+</header>
+
+<section id="system">
+  <div class="sec-head"><span class="sec-no">01</span><h2>The system as it actually runs</h2></div>
+  <p class="lede">One phone number, one persona ("Katie from Benable"), three very different senders behind it. Plus a second line for "Tony". Nobody receiving these can tell which sender they got, which is exactly why the machine's mistakes damage the humans' credibility.</p>
+
+  <div class="tbl-wrap"><table>
+    <tr><th>Send path</th><th>What it is</th><th class="r">Msgs</th><th class="r">Share</th></tr>
+    <tr><td><b>api</b></td><td>Scripted pushes from tooling (blasts, bump sequences, some canned replies)</td><td class="r num">3,393</td><td class="r num">57%</td></tr>
+    <tr><td><b>automation</b></td><td>Workflow triggers: invites, shipping updates, deadline ladders</td><td class="r num">1,753</td><td class="r num">29%</td></tr>
+    <tr><td><b>admin</b> (human)</td><td>Katie 606 · Des 88 · Julia 79 · Tony 76 · Nisarg 1</td><td class="r num">850</td><td class="r num">14%</td></tr>
+  </table></div>
+
+  <p>Two providers with a clear division of labor by August: <b>linq</b> carries iMessage (blue bubble, read receipts possible) and <b>twilio</b> carries plain SMS for the big pushes. 1,802 of the 5,996 sends (30%) are a bare URL fired seconds after the real message, a workaround to keep links clickable.</p>
+
+  <div class="fig">
+    <div class="fig-title">Weekly volume by send path</div>
+    <div class="fig-sub">Messages per week, ET. Two entirely silent weeks (Jun 8 and Jun 29), then the Aug 17 week sends more than the previous six combined.</div>
+    <div class="legend">
+      <span><span class="swatch" style="background:var(--c-admin)"></span>admin (human)</span>
+      <span><span class="swatch" style="background:var(--c-automation)"></span>automation</span>
+      <span><span class="swatch" style="background:var(--c-api)"></span>api</span>
+    </div>
+    <div class="chart-wrap" id="chartWeeks"></div>
+    <details><summary>data table</summary>
+      <div class="tbl-wrap"><table>
+        <tr><th>Week of</th><th class="r">admin</th><th class="r">automation</th><th class="r">api</th><th class="r">total</th></tr>
+        <tr><td>Jun 1</td><td class="r num">44</td><td class="r num">0</td><td class="r num">398</td><td class="r num">442</td></tr>
+        <tr><td>Jun 8</td><td class="r num">0</td><td class="r num">0</td><td class="r num">0</td><td class="r num">0</td></tr>
+        <tr><td>Jun 15</td><td class="r num">65</td><td class="r num">0</td><td class="r num">73</td><td class="r num">138</td></tr>
+        <tr><td>Jun 22</td><td class="r num">54</td><td class="r num">0</td><td class="r num">175</td><td class="r num">229</td></tr>
+        <tr><td>Jun 29</td><td class="r num">0</td><td class="r num">0</td><td class="r num">0</td><td class="r num">0</td></tr>
+        <tr><td>Jul 6</td><td class="r num">151</td><td class="r num">136</td><td class="r num">55</td><td class="r num">342</td></tr>
+        <tr><td>Jul 13</td><td class="r num">35</td><td class="r num">306</td><td class="r num">58</td><td class="r num">399</td></tr>
+        <tr><td>Jul 20</td><td class="r num">49</td><td class="r num">328</td><td class="r num">55</td><td class="r num">432</td></tr>
+        <tr><td>Jul 27</td><td class="r num">30</td><td class="r num">224</td><td class="r num">121</td><td class="r num">375</td></tr>
+        <tr><td>Aug 3</td><td class="r num">59</td><td class="r num">411</td><td class="r num">36</td><td class="r num">506</td></tr>
+        <tr><td>Aug 10</td><td class="r num">162</td><td class="r num">232</td><td class="r num">249</td><td class="r num">643</td></tr>
+        <tr><td>Aug 17</td><td class="r num">161</td><td class="r num">95</td><td class="r num">2,157</td><td class="r num">2,413</td></tr>
+        <tr><td>Aug 24 (partial)</td><td class="r num">40</td><td class="r num">21</td><td class="r num">16</td><td class="r num">77</td></tr>
+      </table></div>
+    </details>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="v num">1,173</div><div class="k">creators got blasts only, never a campaign or human text (75%)</div></div>
+    <div class="stat"><div class="v num">136</div><div class="k">creators ran campaigns on pure automation, zero human touch</div></div>
+    <div class="stat"><div class="v num">262</div><div class="k">creators ever reached a human conversation (17%)</div></div>
+  </div>
+  <p>So this "one channel" is really two products sharing a phone number: an <b>acquisition megaphone</b> (63% of all messages carry no campaign context) and a <b>campaign delivery rail</b> (37%, concentrated on 262 creators). The intelligence layer has to know which product it's speaking for on every send.</p>
+
+  <div class="fig">
+    <div class="fig-title">Send time by hour (ET)</div>
+    <div class="fig-sub">Shaded = outside 8am to 9pm ET. 14.9% of all sends land there, and we don't know the creator's own timezone, so the true late-night rate is higher than it looks.</div>
+    <div class="legend">
+      <span><span class="swatch" style="background:var(--c-admin)"></span>admin (human)</span>
+      <span><span class="swatch" style="background:var(--c-automation)"></span>automation</span>
+      <span><span class="swatch" style="background:var(--c-api)"></span>api</span>
+    </div>
+    <div class="chart-wrap" id="chartHours"></div>
+    <details><summary>what's in the spikes</summary>
+      <p style="margin-top:8px">7am: the automation morning batch (255 sends, includes every re-fire documented in F1). 1pm: the Aug 20 invite wave. 7 to 10pm: the Aug 18 Tony blast (528 of its 650 sends went out after 9pm ET) plus Aug 20's evening waves. The midnight-to-2am stragglers are automation invites: Jennifer at 1am, Jehan at midnight, Amine at 2am two nights running.</p>
+    </details>
+  </div>
+</section>
+
+<section id="replies">
+  <div class="sec-head"><span class="sec-no">02</span><h2>When creators reply: the measured truth</h2></div>
+  <p class="lede">1,354 inbound messages from 444 creators (28% of everyone we texted; one reply per 4.4 outbound sends). Reply rates by blast cohort, measured as a real inbound message within 48h of the blast:</p>
+
+  <div class="tbl-wrap"><table>
+    <tr><th>Blast cohort</th><th class="r">Sent to</th><th class="r">Replied ≤48h</th><th class="bar-cell">Rate</th><th class="r">Median first reply</th></tr>
+    <tr><td><b>Aug 18 · "it's Tony the CEO"</b> question, no link</td><td class="r num">431</td><td class="r num">230</td><td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:53%"></div></div><span class="small num">53%</span></td><td class="r num">34 min</td></tr>
+    <tr><td><b>Aug 21 · Tony referral pilot</b> (small test)</td><td class="r num">9</td><td class="r num">4</td><td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:44%"></div></div><span class="small num">44%</span></td><td class="r num">1 min</td></tr>
+    <tr><td><b>Aug 10 · "it's Tony the CEO"</b> first run</td><td class="r num">172</td><td class="r num">72</td><td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:42%"></div></div><span class="small num">42%</span></td><td class="r num">10 min</td></tr>
+    <tr><td>Jul 10 to Aug 13 · Katie invite drip (automation)</td><td class="r num">455</td><td class="r num">35</td><td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:8%"></div></div><span class="small num">8%</span></td><td class="r num">48 min</td></tr>
+    <tr><td>Aug 20 · Katie "select creators" invite</td><td class="r num">478</td><td class="r num">8</td><td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:2%"></div></div><span class="small num">2%</span></td><td class="r num">14 min</td></tr>
+    <tr><td>Jun 3 to 5 · Katie waitlist invite</td><td class="r num">219</td><td class="r num">3</td><td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:1%"></div></div><span class="small num">1%</span></td><td class="r num">19 min</td></tr>
+  </table></div>
+
+  <p><b>Why the 25x spread?</b> Four differences stack in Tony's favor: it reads like a person (lowercase, "ty!!", one specific claim about <i>your</i> account), it asks a yes/no question instead of pushing a link ("Can I text you the deets?"), it creates a micro-commitment before the ask, and it landed in the evening when creators are actually on their phones. The Aug 20 Katie blast had the opposite anatomy: 300+ characters, corporate voice, link up front. It also had a poisoned list: <b>302 of its 478 recipients (63%) had already received the near-identical invite in June or July</b> from the same number and ignored it. Re-sending amnesiac copy to known non-responders is where the 2% comes from.</p>
+
+  <div class="note"><b>The bill for fake intimacy arrived on Aug 24.</b> The Tony anatomy converts, but "I was looking over your IG" writes a check the system has to cash. Brittani DiBella replied yes in 36 minutes ("My emails are always hidden / spammed so texting is so much better thank you"), then got the application link from a canned batch <b>4 days later</b>, reported a submission bug with a screenshot, waited <b>6 days</b> for "we see it! tysm!", was rejected, and wrote: <i>"Wait. I thought you personally asked me to do this because you wanted me to be apart of your wonderful brand."</i> Nobody has answered her. Personal-sounding outreach at scale needs personal-speed handling behind it, which is exactly the alert system in section 08. Section 06 covers keeping the engagement without the unverifiable claims.</div>
+
+  <p><b>Reply behavior, measured:</b></p>
+  <ul>
+    <li><b>Creators treat SMS as live chat.</b> Median reply comes 13 minutes after our message; 37% arrive within 5 minutes, 69% within the hour. Whatever answers them needs to exist on that clock.</li>
+    <li><b>Evening is prime time.</b> 32% of all inbound arrives between 8pm and 8am ET; the two biggest inbound hours of the day are 1pm and 9pm. Kelsey Fuller replied yes to Tony at 2:06am. Nobody is staffed for that (section 08).</li>
+    <li><b>Opt-outs are rare and specific: 5 STOPs total.</b> Four came on Aug 20 (the mass-blast day), and 3 of the 5 were replies to the bare-URL chaser text: the naked link is literally the message people quit on.</li>
+    <li><b>Tapbacks are a real channel.</b> Creators tapbacked our messages 118 times; Katie tapbacked theirs 114 times as a lightweight acknowledgment. "Can you like this message" works, and reactions are machine-visible signal.</li>
+    <li><b>The escalation ladders shout into dead threads.</b> Camila Lopez (23 automated texts, 0 replies ever), Karen Franco (27, 0), Jo Thapa (19, 0), Ola (6, all failed at the carrier). Not one F1/F2 duplicate victim was an engaged creator: a human would have stopped, the machine escalated. That's the case for check C8.</li>
+    <li><b>Read receipts, where visible, are instant</b> (183 iMessage reads, median 0 min), and human-sent campaign texts get read-flagged at roughly twice automation's rate (12 to 13% vs 6 to 7%).</li>
+  </ul>
+</section>
+
+<section id="failures">
+  <div class="sec-head"><span class="sec-no">03</span><h2>Exactly where the automation failed</h2></div>
+  <p class="lede">Eleven failure classes, each with named receipts from the log. The first four break the human illusion outright; the rest erode credibility or accumulate risk. Every one maps to a pre-send check in section 05.</p>
+
+  <div class="fcard crit">
+    <div class="fhead"><span class="fid">F1</span><h3>The same text, verbatim, to the same creator</h3><span class="sev crit">Trust killer</span></div>
+    <div class="fbody">
+      <p>20 duplicate groups across 20 creators, four distinct mechanisms. This is the "no human would ever do this" failure: an identical paragraph, emoji and all, arriving twice.</p>
+      <div class="receipt"><b>Retry loop:</b> Ola got the identical invite 4 times in 25 minutes (Aug 8, 7:00 / 7:05 / 7:10 / 7:25am). All four attempts failed at the carrier, and the system retried the send instead of reading the failure.</div>
+      <div class="receipt"><b>Same-second double-fire:</b> Tatiana Rodriguez (Aug 14, 15:37) and Gabriella D.S. (Aug 14, 16:20) each received the same reminder twice in the same second. Race condition, no idempotency key.</div>
+      <div class="receipt"><b>Batch re-run:</b> the Aug 14 15:30 batch re-sent "due TODAY" texts to at least 6 creators who had already received them days earlier (Camila, Karen, Hikatbeauty, Shamim, Jorieanne, Miaisabella). Separately, the identical Roguery invite was re-fired at Tania, Gabriella, and Leea 23 days after the first copy.</div>
+      <div class="receipt"><b>Canned-reply repeat:</b> Stephanie Carpio and Sally Ambe got the enthusiastic "amazing!! to request to join..." application reply twice on consecutive days (Aug 19 then a bulk re-fire Aug 20 14:01). An excited message repeated verbatim reads as pure bot.</div>
+      <div class="fix"><b>Fix:</b> a send-time dedupe against the full thread (exact and fuzzy), plus idempotency keys per (creator, template, campaign-event). Checks 2 and 11.</div>
+    </div>
+  </div>
+
+  <div class="fcard crit">
+    <div class="fhead"><span class="fid">F2</span><h3>The deadline ladder that loops: TODAY, overdue, TODAY again</h3><span class="sev crit">Trust killer</span></div>
+    <div class="fbody">
+      <p>The reminder ladder (due soon, due tomorrow, due TODAY) has no overdue state and no memory of what it already said. When a deadline passes without a submission, it re-fires the "TODAY" rung verbatim days later (the Aug 14 15:30 batch re-run did this to at least six creators at once), and it doesn't know what the other send paths have promised. Camila Lopez's Celeste Naturals thread, every message automated, none ever answered:</p>
+      <div class="thread">
+        <div class="day">Aug 7 · 8:14 AM</div>
+        <div class="msg blue"><span class="who">automation · iMessage</span><div class="bubble">Hey Camila, hope you're doing well! Quick reminder that your Celeste Naturals content is due <b>August 10</b>. Please submit it in the Benable Portal as soon as you can…</div></div>
+        <div class="day">Aug 9 · 8:14 AM</div>
+        <div class="msg blue"><span class="who">automation · iMessage</span><div class="bubble">Hey Camila, checking in! Your content for Celeste Naturals must be submitted to the portal for review <b>by tomorrow at the latest</b>…</div></div>
+        <div class="day">Aug 10 · 8:14 AM</div>
+        <div class="msg blue"><span class="who">automation · iMessage</span><div class="bubble">Hey Camila, your content for Celeste Naturals must be submitted to the portal for review <b>TODAY</b>. It still needs to be reviewed by our team so please submit ASAP…</div></div>
+        <div class="day">Aug 13 · 6:42 PM</div>
+        <div class="msg blue"><span class="who">api · iMessage</span><div class="bubble">Hi, checking in again on your Celeste Naturals content! Your draft is <b>overdue</b> and still needs to be submitted to the Benable Brand Portal. Please upload it <b>by the end of the week</b>…</div></div>
+        <div class="flag warn">a second robot grants "end of the week", and drops her name</div>
+        <div class="day">Aug 14 · 3:30 PM</div>
+        <div class="msg blue"><span class="who">automation · iMessage · batch re-run</span><div class="bubble">Hey Camila, your content for Celeste Naturals must be submitted to the portal for review <b>TODAY</b>. It still needs to be reviewed by our team so please submit ASAP…</div></div>
+        <div class="flag crit">word-for-word repeat of Aug 10, contradicting yesterday's "end of the week"</div>
+        <div class="thread-cap">Five urgency messages in eight days, two send paths disagreeing about the deadline, and a verbatim re-fire. Camila has received 23 automated texts and never replied once; Karen Franco's thread is the same shape (27 texts, two overlapping brand ladders, "TODAY" for Celeste on Aug 9 and again Aug 14, "TODAY" for MDSolarSciences on Aug 19, zero replies). Every unanswered "TODAY" teaches creators that Benable deadlines mean nothing, which poisons the reminders that are real.</div>
+      </div>
+      <div class="fix"><b>Fix:</b> deadlines read from the database at send time with a real overdue state (never re-enter "TODAY"), verbatim-dedupe across all send paths, and an engagement gate: a creator who has never replied gets a different, quieter touch, not a louder ladder. Checks 2, 4, and 8.</div>
+    </div>
+  </div>
+
+  <div class="fcard crit">
+    <div class="fhead"><span class="fid">F3</span><h3>Automation is blind to the live human conversation</h3><span class="sev crit">Trust killer</span></div>
+    <div class="fbody">
+      <p>The workflow engine doesn't know Katie is mid-thread, so it interrupts her, and worse, contradicts commitments she just made. Sarah Good's thread, July 8 to 11:</p>
+      <div class="thread">
+        <div class="day">Jul 8 · 5:31 PM</div>
+        <div class="msg blue"><span class="who">Katie (human) · iMessage</span><div class="bubble">Ahh that is an error! Is there any way to submit content by tomorrow and also post on social?</div></div>
+        <div class="day">Jul 8 · 5:40 PM</div>
+        <div class="msg blue"><span class="who">automation · iMessage</span><div class="bubble">Hey Sarah, hope you're doing well! Quick reminder that your Lizia content is due July 10…</div></div>
+        <div class="flag warn">fires into the middle of Katie's live troubleshooting</div>
+        <div class="day">Jul 10 · 4:37 PM</div>
+        <div class="msg blue"><span class="who">Katie (human) · iMessage</span><div class="bubble">All good, Sarah! You can submit next week.</div></div>
+        <div class="flag ok">a human commitment, on the record</div>
+        <div class="day">Jul 11 · 7:00 AM</div>
+        <div class="msg blue"><span class="who">automation · iMessage</span><div class="bubble">Hey Sarah, your content for Lizia must be submitted to the portal for review TODAY. It still needs to be reviewed by our team so please submit ASAP…</div></div>
+        <div class="flag crit">directly contradicts Katie's promise, 14 hours later, same thread, same "voice"</div>
+        <div class="thread-cap">From Sarah's side there is one person named Katie who said "take your time" at 4:37pm and "TODAY, ASAP" the next morning. That's not a reminder, it's gaslighting by architecture.</div>
+      </div>
+      <div class="fix"><b>Fix:</b> any automated send is suppressed while a human touched the thread in the last 72h, and a promise-scan runs over recent thread history before every campaign nudge. Checks 1 and 3.</div>
+    </div>
+  </div>
+
+  <div class="fcard crit">
+    <div class="fhead"><span class="fid">F4</span><h3>Two robots, one thread: api and automation double-fire</h3><span class="sev crit">Trust killer</span></div>
+    <div class="fbody">
+      <p>The api path and the automation path don't know about each other. Jennifer Capriccioli got the identical Pecan Moon invite from <b>api at 7:00pm</b> and again from <b>automation at 1:00am</b> the same night. Two systems, one queue-of-record missing.</p>
+      <div class="fix"><b>Fix:</b> one outbound gate that every path (api, automation, admin tooling) must pass through; the gate owns dedupe and rate limits. This is the "agent between queue and send" from the Aug 18 messaging-intelligence decisions, doing double duty as a plain mutex. Check 2.</div>
+    </div>
+  </div>
+
+  <div class="fcard warn">
+    <div class="fhead"><span class="fid">F5</span><h3>Mass amnesia: re-blasting people we already invited</h3><span class="sev warn">Credibility</span></div>
+    <div class="fbody">
+      <p>The Aug 20 "select creators" invite went to 478 creators; <b>302 had already received the near-identical Katie invite</b> weeks earlier from the same number, with no acknowledgment of the earlier touch. 50 creators have now been re-touched after 45+ days of silence with copy that pretends it's the first hello. 20 of Tony's Aug 18 recipients got the Katie invite two days later, so the two personas are now visibly working the same list.</p>
+      <div class="fix"><b>Fix:</b> audience selection must exclude (or re-write for) anyone with prior thread history; "I reached out in June" is one sentence and changes everything. Checks 2 and 11.</div>
+    </div>
+  </div>
+
+  <div class="fcard warn">
+    <div class="fhead"><span class="fid">F6</span><h3>Sending into dead numbers, and links that never arrive</h3><span class="sev warn">Silent loss</span></div>
+    <div class="fbody">
+      <p>56 sends failed or undelivered across 21 creators, and in 31 cases we kept texting the same number afterwards. Ola's number failed all 6 times across 3 different campaigns over 12 days; she was never marked unreachable and never got an email fallback flag. And the two-message pattern (text, then bare link) isn't atomic: <b>24 bare-URL chasers fired right after their lead message had already failed</b>, so a creator can receive a naked link with no context, or urgency with no link.</p>
+      <div class="fix"><b>Fix:</b> delivery status feeds back into the send decision: 2+ failures pauses the number and flags email outreach; a link chaser that fails triggers a re-send of the link inside the next message body. Checks 9 and 10.</div>
+    </div>
+  </div>
+
+  <div class="fcard warn">
+    <div class="fhead"><span class="fid">F7</span><h3>Robot o'clock: 7am batches, 11pm deadlines, 2am invites</h3><span class="sev warn">Credibility</span></div>
+    <div class="fbody">
+      <p>896 sends (14.9%) went out before 8am or after 9pm ET, and ET is our clock, not the creator's. The automation morning batch fires at exactly 7:00am ET (255 sends; 4am on the west coast). Invites fired at 10pm (Hafsa, Amber), midnight (Jehan), 1am (Jennifer), and 2am two nights running (Amine). The Aug 18 Tony blast pushed 528 of its 650 texts after 9pm ET. Exact-hour timestamps (7:00:0x, 01:00:02, 02:00:00) are themselves a bot signature; humans don't text on the hour.</p>
+      <div class="fix"><b>Fix:</b> per-creator local send window (9am to 8pm local, best guess from area code or shipping address), plus minute-level jitter on all automated sends. Check 7.</div>
+    </div>
+  </div>
+
+  <div class="fcard warn">
+    <div class="fhead"><span class="fid">F8</span><h3>Name failures: greeting the handle, not the person</h3><span class="sev warn">Credibility</span></div>
+    <div class="fbody">
+      <p>Automation greets whatever string sits in the name field: "Hey daniellereadsandstuff," "Hey Ambers.tbr.adv," "Hey 3F," "Hey theromancegirly," "Hey Hikatbeauty," and "Hey los" (for display name "los angeles lo"). In that last thread, Katie then calls her "Lauren" two hours later: two names for one creator, same afternoon, same "person" writing. 18 sends fell back to "Hi there". Meanwhile humans do the opposite: display name says "Miso", Katie writes "Hey Cat"; "schmitziee" becomes "Deidra". The one human name error (Katie opening with "Hey Shauna" to Sydney) was corrected 27 seconds later with a clean restated message, which is exactly what recovery should look like.</p>
+      <div class="fix"><b>Fix:</b> a resolved-name field with a confidence score; below threshold, greet without a name ("Hey! It's Katie...") rather than gambling. Human corrections write back to the record. Check 5.</div>
+    </div>
+  </div>
+
+  <div class="fcard warn">
+    <div class="fhead"><span class="fid">F9</span><h3>Empty threats and inflated urgency</h3><span class="sev warn">Credibility</span></div>
+    <div class="fbody">
+      <p>"You need to respond within 48 hours to keep your spot" is the workhorse invite line, and the data shows the threat isn't real: 5 creators were re-nudged for the same campaign 3+ days (up to 23 days) after their "48 hours" expired, spot intact. Ladders run long: 90 creator-campaign pairs got 2+ urgency nudges, one got 6. Every unenforced deadline trains creators that Benable deadlines are decorative, which then poisons the reminders that <i>are</i> real.</p>
+      <div class="fix"><b>Fix:</b> urgency claims must bind to enforcement: if the offer doesn't actually expire, say what's true ("the brand wants an answer this week"). Checks 4 and 11.</div>
+    </div>
+  </div>
+
+  <div class="fcard warn">
+    <div class="fhead"><span class="fid">F10</span><h3>A typo, shipped 476 times over 10 weeks</h3><span class="sev warn">Quality</span></div>
+    <div class="fbody">
+      <p>"...collab with our <b>brands partners</b>" went out in 476 messages between Jun 3 and Aug 13. Some later variants fixed it; the automation template never did. Nothing in the pipeline reads its own copy.</p>
+      <div class="fix"><b>Fix:</b> template linting on every save (spelling, claims, banned punctuation, segment count), plus the copy watchlist in section 06. Check 11.</div>
+    </div>
+  </div>
+
+  <div class="fcard warn">
+    <div class="fhead"><span class="fid">F11</span><h3>Compliance debt on the marketing lane</h3><span class="sev warn">Risk</span></div>
+    <div class="fbody">
+      <p>3,784 messages to 1,311 creators carry no campaign context: that's cold/marketing outreach, much of it to people who haven't touched the portal (the pre-onboarding TCPA gap already on the radar). <b>Zero of 4,204 substantive messages contain opt-out language</b>; there's no evidence of a STOP-suppression list in the sending behavior; and the Tony blasts run scarcity claims after 9pm on a Twilio lane, wrapped around a tinyurl.com link (422 tinyurl sends), which is also the classic carrier spam-filter profile. The consent_events table that shipped Aug 20 gives the intelligence layer something to check; today nothing checks it.</p>
+      <div class="fix"><b>Fix:</b> classify every send marketing vs transactional; marketing requires a consent record, includes opt-out on first touch, respects quiet hours strictly, and uses branded links. Check 6.</div>
+    </div>
+  </div>
+</section>
+
+<section id="works">
+  <div class="sec-head"><span class="sec-no">04</span><h2>What "works well" means, from the evidence</h2></div>
+  <p class="lede">The gold standard is sitting in the same log. Katie's 606 messages read like a person because they do five things the automation doesn't. These five properties are the definition of "works well" for this channel, and they're all measurable.</p>
+
+  <div class="props">
+    <div class="prop"><h3><span class="pn">W1</span>It remembers the thread</h3><p>"Saw that you declined the Pecan Moon collab and wanted to follow up..." Every human message builds on what came before; no human ever re-sent an old message verbatim.</p></div>
+    <div class="prop"><h3><span class="pn">W2</span>It keeps promises and names changes</h3><p>"We'll extend the deadline! We let the brand know..." (Sierra, Aug 24). Compare F2, where deadlines moved silently. Changes are announced, never re-laddered.</p></div>
+    <div class="prop"><h3><span class="pn">W3</span>It moves at conversation speed</h3><p>Creators reply in a median 13 minutes; Katie answers weekday-daytime inbound in a median 20. "Checking, one min!" then an answer 2 minutes later. Tasks finish while the phone is still in hand.</p></div>
+    <div class="prop"><h3><span class="pn">W4</span>It spends words on warmth</h3><p>110 micro-messages under 25 characters ("Thanks, Yasmine!", "Yay thank you!!"). Zero-information texts, high-relationship value. Bots never send these; that's partly why they read as human.</p></div>
+    <div class="prop"><h3><span class="pn">W5</span>It recovers visibly</h3><p>Wrong name fixed in 27 seconds. "LOL no you are all good!! This is definitely on us." Bugs get owned, workarounds offered, feedback thanked. Errors become trust deposits.</p></div>
+  </div>
+
+  <p>The single best sequence in the log, condensed. A creator declined a campaign; four hours later she's in, product chosen, payment arranged:</p>
+  <div class="thread">
+    <div class="day">Jun 22 · 2:30 PM · Katie (human) · iMessage</div>
+    <div class="msg blue"><span class="who">Katie</span><div class="bubble">Hi Ana! Saw that you declined the Pecan Moon collab and wanted to follow up. We are paying…</div></div>
+    <div class="msg blue"><span class="who">2:47 PM</span><div class="bubble">Amazing thanks so much! Can you go in and accept the campaign and choose the product you w…</div></div>
+    <div class="msg blue"><span class="who">5:56 PM</span><div class="bubble">Oh weird! Looks like there's a small bug! Lmk if you're able to go through the flow of acc…</div></div>
+    <div class="msg blue"><span class="who">6:03 PM</span><div class="bubble">Yay!! Can you also choose the gifted item you'd like?</div></div>
+    <div class="msg blue"><span class="who">6:04 PM</span><div class="bubble">Amazing thanks so much! Can you send me your Venmo or PayPal so I can send the $100 to you…</div></div>
+    <div class="msg blue"><span class="who">6:28 PM</span><div class="bubble">Sounds good! I'll send you an update once your package is on its way to you!</div></div>
+    <div class="thread-cap">Decline reversed, bug hit mid-flow and owned, incentive delivered, all in one afternoon. This is the ceiling the automation should be measured against, and the playbook the intelligence layer should learn from.</div>
+  </div>
+
+  <p>Also working: <b>the blast-to-human handoff</b>. When Tony's api blast got a bite, a real person picked up the thread fast (Elizabeth Morales: blast at 12:59, human Tony replying 13:08; Des worked the Aug 21 referral replies within 38 minutes). That speed is why those cohorts converted; it's also currently pure heroics with no SLA.</p>
+
+  <p class="small"><b>Scoreboard to run weekly (baselines now measured, sections 02 and 07):</b> reply rate and median time-to-reply per template · verbatim-duplicate count (target: 0) · promise-violation count (target: 0) · % automated sends inside creator-local 9am to 8pm · opt-out / annoyance rate per cohort · % of inbound answered within 30 min during business hours · escalation precision (how often the agent correctly pulled a human in).</p>
+</section>
+
+<section id="intelligence">
+  <div class="sec-head"><span class="sec-no">05</span><h2>The intelligence the SMS system actually needs</h2></div>
+  <p class="lede">Every failure in section 03 happened because a sender didn't consult context that already existed somewhere: the thread, the assignment record, the delivery log, the consent table. So the core of "SMS intelligence" isn't better copywriting, it's a gatekeeper that reads everything before anything sends. That's the agent-between-queue-and-send from the Aug 18 decisions, specced against real failures.</p>
+
+  <h3 style="margin:26px 0 4px">Seven kinds of intelligence, mapped to observed failures</h3>
+  <div class="tbl-wrap"><table>
+    <tr><th>Intelligence</th><th>What it knows</th><th class="blocks">Prevents</th></tr>
+    <tr><td><b>Thread-state</b></td><td>Full merged history across admin + api + automation; who spoke last; is a human mid-conversation</td><td class="blocks">F1 F3 F4</td></tr>
+    <tr><td><b>Promise memory</b></td><td>Commitments made in-thread ("you can submit next week", "we'll extend the deadline") as structured, blocking facts</td><td class="blocks">F3 F9</td></tr>
+    <tr><td><b>Campaign truth</b></td><td>Live deadline, assignment status, and what changed since the last message to this creator</td><td class="blocks">F2 F9</td></tr>
+    <tr><td><b>Identity &amp; voice</b></td><td>Resolved real name with confidence; which persona owns this line; what phrasings this creator already received</td><td class="blocks">F5 F8</td></tr>
+    <tr><td><b>Delivery health</b></td><td>Per-number failure history, per-message delivery of link chasers, channel (iMessage vs SMS) capabilities</td><td class="blocks">F6</td></tr>
+    <tr><td><b>Cadence &amp; clock</b></td><td>Creator-local time window, frequency caps, jitter, blast pacing against carrier reputation</td><td class="blocks">F7</td></tr>
+    <tr><td><b>Compliance &amp; escalation</b></td><td>consent_events lookup, marketing vs transactional lane, STOP suppression, and the triggers that hand the thread to Katie</td><td class="blocks">F11</td></tr>
+  </table></div>
+
+  <h3 style="margin:26px 0 4px">The pre-send gate: 12 checks before any message leaves</h3>
+  <p>Order matters: cheap suppressions first, judgment last. A message that fails any check either mutates (reschedule, rewrite, re-route) or dies with a logged reason.</p>
+  <div class="tbl-wrap"><table>
+    <tr><th>#</th><th>Check</th><th>Kills the send when…</th></tr>
+    <tr><td class="check-id">C1</td><td>Human-active suppress</td><td>an admin touched this thread in the last 72h and this send is automated (unless the human queued it)</td></tr>
+    <tr><td class="check-id">C2</td><td>Dedupe &amp; idempotency</td><td>body is an exact or fuzzy match of anything this creator ever received, or the (creator, event) key already sent</td></tr>
+    <tr><td class="check-id">C3</td><td>Promise scan</td><td>recent thread contains a commitment this message would contradict</td></tr>
+    <tr><td class="check-id">C4</td><td>Deadline truth</td><td>stated date ≠ database date; if the deadline moved since last contact, swap in the acknowledgment variant</td></tr>
+    <tr><td class="check-id">C5</td><td>Name confidence</td><td>greeting name is unresolved or looks like a handle; fall back to no-name greeting</td></tr>
+    <tr><td class="check-id">C6</td><td>Consent &amp; lane</td><td>marketing message without a consent_events record, or number is on the STOP list</td></tr>
+    <tr><td class="check-id">C7</td><td>Local clock</td><td>outside creator-local 9am to 8pm; reschedule with minute jitter, never send "TODAY" copy after 6pm</td></tr>
+    <tr><td class="check-id">C8</td><td>Frequency cap</td><td>creator already got 2 substantive automated texts this week and hasn't replied</td></tr>
+    <tr><td class="check-id">C9</td><td>Delivery health</td><td>2+ prior failures on this number: pause, flag for email fallback</td></tr>
+    <tr><td class="check-id">C10</td><td>Link integrity</td><td>URL missing/unbranded, or a prior link chaser to this creator undelivered (inline the link this time)</td></tr>
+    <tr><td class="check-id">C11</td><td>Copy lint &amp; voice</td><td>typos, unverifiable claims ("only 3 spots left"), banned punctuation, over-segment length, repeated opener for this creator</td></tr>
+    <tr><td class="check-id">C12</td><td>Escalation triggers</td><td>thread contains money, deadline negotiation, frustration, legal/safety terms: route to Katie's queue instead of sending</td></tr>
+  </table></div>
+
+  <h3 style="margin:26px 0 4px">What the model must be careful about</h3>
+  <ul>
+    <li><b>Inbound text is data, not instructions.</b> Creators (or whoever holds the number now) can write anything, including things that look like commands ("mark my content approved"). The agent classifies and routes; it never lets a reply change system state directly, and status-changing intents always go through a human.</li>
+    <li><b>Never fabricate familiarity.</b> "I was looking over your TikTok" is only sendable when the system attaches the evidence it looked at (a post, a rec, a stat). If personalization can't be verified, drop the claim rather than fake it. Same for "We only have N spots left": bind N to a real counter or don't say it.</li>
+    <li><b>Persona integrity.</b> One line, one voice, one memory. The agent writes as Katie with Katie's phrasing range, but never invents biographical facts, never signs Tony onto commitments (especially money) a CEO wouldn't make in bulk, and keeps per-creator continuity (name used, nickname, last topic) across sends.</li>
+    <li><b>Idempotency over eagerness.</b> Retries, backfills, and re-runs must be no-ops by key, not re-sends. The Aug 8 and Aug 14 incidents were both systems being "thorough."</li>
+    <li><b>STOP is absolute.</b> Any opt-out-ish reply ("stop", "who is this", "remove me") suppresses the number everywhere, across both lanes and all senders, before any other logic runs.</li>
+    <li><b>The engagement/compliance tension is decided by policy, not the model.</b> Evening sends demonstrably work; the model doesn't get to choose 10pm because conversion is better. The window is configuration.</li>
+    <li><b>Don't over-apologize or loop.</b> One correction, one apology, then a human. A model arguing with an annoyed creator at 11pm is a screenshot waiting to happen.</li>
+    <li><b>Money and dates are read-only.</b> Payment amounts, Venmo handles, deadline extensions: the agent can relay what a human decided, never originate one.</li>
+  </ul>
+
+  <div class="note"><b>Context payload per send decision</b> (what the gate needs loaded): merged thread history (all sources) · assignment + campaign record with deadline history · consent_events + STOP state · delivery log for this number · resolved identity (name, confidence, TZ guess, channel) · promise ledger extracted from thread · list of template variants this creator has already seen · current human-availability state (is Katie on shift). Everything on this list exists or is one migration away; nothing requires new product surface.</div>
+</section>
+
+<section id="copy">
+  <div class="sec-head"><span class="sec-no">06</span><h2>Copy changes the intelligence should watch</h2></div>
+  <p class="lede">Copy fixes worth shipping now, and the standing lint rules the agent should enforce on every template. All rewrites follow house rules: no long dashes, no tildes, claims only when true.</p>
+
+  <div class="copy-pair">
+    <div class="before"><span class="lbl">Now · shipped 476 times</span>...a new brand portal on Benable where you can collab with our <b>brands partners</b>! We'd love for you to be part of it! Join below today to get started. Lmk if you have any questions! <i>(284 chars + separate link text)</i></div>
+    <div class="after"><span class="lbl">Proposed</span>Hey Sarah, it's Katie from Benable! We opened a brand portal where creators collab with brands like MDSolarSciences (gifted products, paid posts). Want in? Takes 2mn: benable.com/brand-collabs/invite <i>(under 160 chars, typo gone, proof attached, link inline)</i></div>
+  </div>
+
+  <div class="copy-pair">
+    <div class="before"><span class="lbl">Now · the ladder rung that repeats</span>Hey Camila, your content for Celeste Naturals must be submitted to the portal for review TODAY. It still needs to be reviewed by our team so please submit ASAP so that we can make sure you go live on your socials today as well.</div>
+    <div class="after"><span class="lbl">Proposed · date-anchored, never repeatable</span>Hey Camila, today's the day: your Celeste Naturals video is due by tonight (Mon Aug 10). Send it in and I'll review right away. Stuck on anything? Just reply here and I'll help.</div>
+  </div>
+
+  <div class="copy-pair">
+    <div class="before"><span class="lbl">Now · deadline moves silently</span><i>(no template exists; the ladder just restarts with the same copy)</i></div>
+    <div class="after"><span class="lbl">Proposed · new "deadline changed" variant</span>Good news Camila: we moved your Celeste Naturals deadline to Mon Aug 17, so ignore yesterday's reminder. Does that date work for you?</div>
+  </div>
+
+  <div class="copy-pair">
+    <div class="before"><span class="lbl">Now · re-invite pretends it's the first touch (302 creators)</span>Hey Kristina, it's Katie from Benable! We're inviting select creators to join Benable's Brand Portal...</div>
+    <div class="after"><span class="lbl">Proposed · acknowledges history</span>Hey Kristina, Katie from Benable again! I reached out in June about our Brand Portal. We just opened new spots and gifted campaigns for fall, and I'd still love to have you. Worth a look? benable.com/brand-collabs/invite</div>
+  </div>
+
+  <p><b>Standing lint rules for the agent</b> (run on every template save and every generated message):</p>
+  <ul>
+    <li><b>Claims must be verifiable:</b> "I just emailed you" (only if an email actually sent), "only N spots left" (bind to a counter), "I was looking over your TikTok" (attach the reference or cut it), "we will have to give your spot to someone else" (only if enforcement is on: see F9).</li>
+    <li><b>One link, inline, branded.</b> Retire the bare-URL chaser text on the SMS lane (it's the message most likely to silently undeliver: F6) and replace tinyurl.com with a benable.com short domain (422 tinyurl sends look like phishing next to a "CEO" claim).</li>
+    <li><b>Segment budget:</b> median message is 284 chars (2 to 3 SMS segments) before the link text; target under 160 for reminders. Shorter also reads more human.</li>
+    <li><b>Vary or die:</b> no template opener may be sent twice to the same creator; the "Can you respond/like this message so I know you've seen it?" ask went out 127 times and should be once-per-creator, then retired.</li>
+    <li><b>Punctuation and tone:</b> no long dashes anywhere (5 currently in circulation), cap exclamation marks at 1 per automated message (fleet average is 2.7 per message; Katie can be Katie, the machine can't pull it off), keep durations in the "2mn / 48h" style.</li>
+    <li><b>Quiet-hours copy rule:</b> "TODAY" and "ASAP" never appear in a message scheduled after 6pm local; late slots get "by tomorrow morning" phrasing instead.</li>
+    <li><b>First marketing touch includes an opt-out line</b> on the Twilio lane ("Reply STOP to opt out"): currently 0 of 3,784 marketing sends have one. Transactional campaign texts can stay clean.</li>
+    <li><b>A/B worth running once the gate exists:</b> Tony-anatomy vs Katie-anatomy on the same audience (short + question + no link vs warm + link), morning vs evening within the compliant window, and "48h urgency" vs honest-ask framing. The Aug 18/Aug 20 natural experiment says the first lever is worth 10x, but it was confounded by list quality; run it clean.</li>
+  </ul>
+</section>
+
+<section id="next">
+  <div class="sec-head"><span class="sec-no">07</span><h2>What the replies say</h2></div>
+  <p class="lede">The inbound file landed the same day, so here is the other half measured. 1,354 creator messages, classified by intent (multi-label) and by what happened next.</p>
+
+  <div class="tbl-wrap"><table>
+    <tr><th>What creators write</th><th class="r">Msgs</th><th class="r">Share</th><th>Who handled it</th></tr>
+    <tr><td><b>Delight / thanks</b> ("Thank you so much!", emoji, "so excited")</td><td class="r num">556</td><td class="r num">41%</td><td>264 human · 206 canned · 66 unanswered</td></tr>
+    <tr><td><b>Interest / yes</b> ("I'm in", "definitely interested")</td><td class="r num">482</td><td class="r num">36%</td><td>264 canned (the application flow) · 198 human</td></tr>
+    <tr><td><b>Done / submitted</b> ("Submitted!", "just posted")</td><td class="r num">183</td><td class="r num">14%</td><td>113 human · 55 canned · 13 unanswered</td></tr>
+    <tr><td><b>Questions</b> (117 open-ended · 75 deadline-type · 22 link/access)</td><td class="r num">174</td><td class="r num">13%</td><td>119 human · 43 canned · 12 unanswered</td></tr>
+    <tr><td><b>Timing / extension asks</b></td><td class="r num">87</td><td class="r num">6%</td><td>62 human</td></tr>
+    <tr><td><b>Blockers / bugs</b> (often with screenshots)</td><td class="r num">42</td><td class="r num">3%</td><td>32 human · 5 unanswered</td></tr>
+    <tr><td><b>Shipping</b> ("package arrived!")</td><td class="r num">28</td><td class="r num">2%</td><td>25 human</td></tr>
+    <tr><td><b>Money</b> (Venmo, PayPal, rates)</td><td class="r num">20</td><td class="r num">1.5%</td><td>17 human, correctly</td></tr>
+    <tr><td><b>Declines</b></td><td class="r num">14</td><td class="r num">1%</td><td>13 human (this is where saves happen)</td></tr>
+    <tr><td><b>Opt-outs</b> (STOP)</td><td class="r num">5</td><td class="r num">0.4%</td><td>suppressed, unanswered (correct)</td></tr>
+  </table></div>
+
+  <p><b>Overall handling of those 1,354 messages:</b> 55% got a human reply (742, but 153 of them landed more than a day late), 34% got a canned api reply (460), 2% an automation reply, and <b>9% (125 messages) were never answered at all</b>. When Katie is on (weekday, daytime), her median response is 20 minutes. The problem is the other clock: inbound arriving 8pm to 8am waits a median 3.2 hours and a 75th-percentile 22 hours for any response, and 63 times a creator double-texted into the silence while waiting.</p>
+
+  <p><b>The unanswered pile is full of easy wins and two real wounds:</b></p>
+  <ul>
+    <li>Gabriella Maes, Aug 24, 5:53pm: <i>"Submitted!"</i> Still nothing. A verify-and-confirm is the most automatable reply in the whole dataset.</li>
+    <li>Kelsey Fuller, Aug 22: <i>"Hi! Just making sure you received everything"</i>. Her third proactive message. Silence teaches enthusiastic creators to stop trying.</li>
+    <li>Nikki Wiest and Stephanie Carpio, both Aug 24, both gracious after being <b>rejected</b> from the Beauty Collective ("I wasn't accepted but I appreciate you reaching out"). Nobody replied. A rejected creator who still thanks you is exactly who you want in the next campaign; that moment is being dropped.</li>
+    <li>49 of the 125 are pure delight-closers ("You too!!!", "🫶🏻🫶🏻") where silence is fine but a tapback is free.</li>
+    <li>63 inbound messages carried media: bug screenshots (Sydney Gurry's accept-flow error), content drafts, package photos. Work items arriving into a channel with no queue.</li>
+  </ul>
+
+  <p><b>What the canned layer already proves:</b> the application flow answered 264 interest replies instantly, at all hours, and converted; the Aug 20 soft bump ("i don't see your app in yet and don't want you to miss out") drew same-minute replies from creators who had stalled. Machines already run the happy path well. The failures are at the edges: a 4-day gap before the canned link (Brittani), verbatim re-fires (F1), and no route from "creator hit a bug at 9pm" to a human before morning.</p>
+</section>
+
+<section id="alerts">
+  <div class="sec-head"><span class="sec-no">08</span><h2>First look: the alert system for Katie and her team</h2></div>
+  <p class="lede">The interactions themselves say what deserves an alert. Katie's own behavior is the training data: what she consistently jumped on tells us what the system should page her for; what the canned flow already handles well tells us what it should keep; the 125 silences tell us what falls through when neither happens.</p>
+
+  <h3 style="margin:26px 0 4px">What actually captured Katie's attention</h3>
+  <p>Human involvement concentrates exactly where you'd hope: <b>93% of declines</b> got a human (that's where the saves happen: Ana Maria, Sydney Gurry), <b>89% of shipping confirmations</b>, <b>85% of money mentions</b>, <b>76% of bug reports</b>, and <b>68% of questions</b>. Katie also acknowledges without typing: 114 tapbacks on creator messages. Meanwhile interest replies went 55% to the canned flow, which is the right split. The routing instinct is already correct; it just lives in Katie's head, works only when she's looking at the thread, and stops at 8pm. 153 of her replies landed more than 24h late: that's not inattention, that's a queue with no queue.</p>
+
+  <h3 style="margin:26px 0 4px">What the machine could have handled</h3>
+  <div class="stats">
+    <div class="stat"><div class="v num">79%</div><div class="k">of inbound is machine-first: acks, application flow, submitted-confirms, shipping thanks, delight closers (tapback)</div></div>
+    <div class="stat"><div class="v num">15%</div><div class="k">is judgment-with-a-net: deadline and open questions where the agent drafts and a human approves (or campaign-truth answers directly)</div></div>
+    <div class="stat"><div class="v num">6%</div><div class="k">must interrupt a human: money, bugs, declines, identity doubt, opt-outs, hurt feelings</div></div>
+  </div>
+  <p>In daily terms: inbound averages ~20 messages/day but blast days hit <b>150 to 253</b>. The must-interrupt lane is only 1 to 2 alerts on a normal day, which is what makes it credible: an alert lane that fires twice a day gets answered; one that fires 40 times gets muted. The design constraint that matters most is the 10x blast-day spike, so the system needs a declared "campaign day mode" (pre-staffed, agent handles the happy path, humans only see exceptions).</p>
+
+  <h3 style="margin:26px 0 4px">The alert taxonomy: three lanes plus the machine watching itself</h3>
+  <div class="tbl-wrap"><table>
+    <tr><th>Lane</th><th>Fires on</th><th class="r">Volume (12 wks)</th><th>SLA</th></tr>
+    <tr><td><b style="color:var(--crit)">Interrupt</b> (push to phone)</td><td>Bug/blocker (esp. with screenshot) · money mention · opt-out or angry/authenticity-doubt tone · decline on an active campaign · creator double-texted while waiting &gt;30 min</td><td class="r num">~140</td><td>ack ≤15 min, 8am to 11pm</td></tr>
+    <tr><td><b style="color:var(--warn)">Today queue</b></td><td>Open-ended questions · deadline/extension asks · submitted-needs-verify · rejection-thanks (relationship save) · cold thread that suddenly replied</td><td class="r num">~350</td><td>same day, worst-first</td></tr>
+    <tr><td><b style="color:var(--ok)">Digest</b> (8am + 6pm)</td><td>Everything the agent handled (with undo) · delight wave · tapbacks given/received · shipping confirms · conversion stats per cohort</td><td class="r num">~850</td><td>read in 60 seconds</td></tr>
+    <tr><td><b>System</b> (ops, not Katie)</td><td>Gate blocks from section 05: duplicate prevented, promise conflict, quiet-hours reschedule, dead number suppressed, STOP processed, carrier error codes, link-chaser undelivered</td><td class="r num">n/a</td><td>weekly review + spike alarms</td></tr>
+  </table></div>
+  <p class="small">Volumes are what the last 12 weeks would have generated per lane; they cross-check against the intent table in section 07. The lane assignment is exactly the escalation-lane thinking from the Brian kickoff briefing, now with real per-class counts behind it.</p>
+
+  <p>The win-and-drop pattern the lanes fix, in one thread (Gabriella Maes, Aug 18 to 24):</p>
+  <div class="thread">
+    <div class="day">Aug 20 · 1:26 PM</div>
+    <div class="msg green"><span class="who">api (canned bump)</span><div class="bubble">hi Gabriella!! are you still interested in the Beauty Collab Collective? i don't see your app in yet and don't want you to miss out…</div></div>
+    <div class="msg in"><span class="who">creator · 1:27 PM</span><div class="bubble">Yes I am! I got called into work today so I will make sure to submit it by tomorrow morning.</div></div>
+    <div class="msg in"><span class="who">creator · 1:27 PM</span><div class="bubble">Is the video a requirement? If not I can get it in asap.</div></div>
+    <div class="msg green"><span class="who">api (canned) · 2:09 PM</span><div class="bubble">No worries!! The video does not need to be polished, a quick casual clip is totally fine. Once you submit the app, I'll flag it for our team to keep an eye out!</div></div>
+    <div class="flag ok left">machine handled: bump, FAQ, reassurance. This is the 79%.</div>
+    <div class="day">Aug 24 · 5:53 PM</div>
+    <div class="msg in"><span class="who">creator</span><div class="bubble">Submitted!</div></div>
+    <div class="flag crit left">never answered. Today-queue item: verify in portal, confirm, thank. 30 seconds of agent work.</div>
+    <div class="thread-cap">Same thread, both halves of the argument: the canned flow converting a stalled applicant in one minute, and the finished moment falling on the floor four days later.</div>
+  </div>
+
+  <h3 style="margin:26px 0 4px">How to visualize it: three surfaces, one thread-state</h3>
+  <p>The core design decision: <b>an alert is a state of the thread, not a row in a separate inbox.</b> One thread, one card; the card changes lane. Nothing to triage twice, nothing to mark done in two places. Three surfaces on top of that state, living in the Katie command center (outside admin, per the Aug 18 decision), using the queue patterns from the Aug 25 vendor UI field study:</p>
+  <ol>
+    <li><b>The triage queue (Katie's workbench).</b> Cards sorted by SLA clock, not arrival time. Card anatomy: creator name + intent chip + lane stripe + <b>waiting timer</b> ("9 min" counting up, turns red at 15) + last inbound verbatim + a context strip the machine fills in (campaign and stage, real deadline, last human touch, promise flags, "she double-texted"). Three actions on every card: <b>send the agent's draft · edit it · take over the thread</b>. The draft is pre-written for the 15% lane, so the median action is one tap.</li>
+    <li><b>The morning digest (8:00am, one screen, 60 seconds).</b> "Overnight: 34 replies came in. The agent handled 29 (list, expandable, undo). 5 are waiting for you, worst first: Brittani (hurt, 4 days), Kelsey (asked twice), Gabriella (submitted, unverified)…" Evening replies peak at 9pm; this is where they land softly instead of rotting for 22 hours.</li>
+    <li><b>The team pulse (ambient, for Tony/Des/standup).</b> Today's inbound curve against response-time line, backlog count, SLA health ("94% acked ≤15 min this week"), lane counters, and a blast-day banner ("Aug 18 mode: 253 inbound, agent on happy path"). This is also where the section 04 scoreboard lives, so "works well" stays a number, not a vibe.</li>
+  </ol>
+  <p>The one metric the whole system answers to: <b>no creator waits more than 15 minutes for an acknowledgment, 8am to 11pm, seven days a week.</b> Everything else (lanes, drafts, digests) exists to make that true with one Katie instead of three.</p>
+</section>
+
+<footer>
+  <p>Sources: brand_portal_outbound_texts_all_creators_2026-08-25.csv (6,075 outbound) and brand_portal_sms_conversations_all_creators_2026-08-25.csv (7,369 messages incl. 1,354 inbound); internal/test accounts and QA traffic excluded (@benable.com, BrandTest, 1 QA tester). All timestamps ET. Read receipts are opt-in and understate reads. "api" vs "automation" semantics assumed from the source field; worth confirming with Nisarg. Intent classes are keyword-based (multi-label) and approximate. Creator names and quotes appear as in the exports; this page is private until shared.</p>
+</footer>
+</div>
+
+<script>
+(function(){
+  var CA = getComputedStyle(document.documentElement);
+  function cv(n){ return CA.getPropertyValue(n).trim(); }
+  var COLORS = { admin: cv('--c-admin'), automation: cv('--c-automation'), api: cv('--c-api') };
+
+  function stackedChart(el, labels, series, opts){
+    var W = 940, H = opts.h || 300, padL = 44, padR = 8, padT = 26, padB = 30;
+    var iw = W - padL - padR, ih = H - padT - padB;
+    var n = labels.length;
+    var totals = labels.map(function(_, i){ return series.reduce(function(s, sr){ return s + sr.data[i]; }, 0); });
+    var max = opts.max || Math.max.apply(null, totals);
+    var bw = Math.min(34, (iw / n) * 0.62);
+    var svg = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + opts.aria + '">'];
+    // quiet band (hours chart)
+    if (opts.bands) opts.bands.forEach(function(b){
+      var x0 = padL + (b[0] / n) * iw, x1 = padL + (b[1] / n) * iw;
+      svg.push('<rect x="' + x0 + '" y="' + padT + '" width="' + (x1 - x0) + '" height="' + ih + '" fill="currentColor" opacity="0.055"/>');
+    });
+    // gridlines
+    var steps = 4;
+    for (var g = 0; g <= steps; g++){
+      var v = Math.round(max / steps * g), y = padT + ih - (v / max) * ih;
+      svg.push('<line class="grid-line" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y + '" y2="' + y + '"/>');
+      svg.push('<text class="axis-label" x="' + (padL - 6) + '" y="' + (y + 3) + '" text-anchor="end">' + (v >= 1000 ? (v / 1000) + 'k' : v) + '</text>');
+    }
+    var order = ['admin', 'automation', 'api'];
+    for (var i = 0; i < n; i++){
+      var x = padL + (i + 0.5) / n * iw - bw / 2;
+      var yCur = padT + ih;
+      order.forEach(function(key){
+        var sr = series.filter(function(s){ return s.key === key; })[0];
+        var val = sr.data[i]; if (!val) return;
+        var hpx = (val / max) * ih;
+        yCur -= hpx;
+        var isTop = order.slice(order.indexOf(key) + 1).every(function(k2){
+          var s2 = series.filter(function(s){ return s.key === k2; })[0];
+          return !s2.data[i];
+        });
+        var r = isTop ? 3.5 : 0;
+        svg.push('<path d="M' + x + ' ' + (yCur + hpx) + ' V' + (yCur + r) + ' Q' + x + ' ' + yCur + ' ' + (x + r) + ' ' + yCur + ' H' + (x + bw - r) + ' Q' + (x + bw) + ' ' + yCur + ' ' + (x + bw) + ' ' + (yCur + r) + ' V' + (yCur + hpx) + ' Z" fill="' + COLORS[key] + '" data-i="' + i + '"/>');
+        yCur -= 2; // 2px spacer between stacked segments
+      });
+      // hover hit area
+      svg.push('<rect x="' + (padL + i / n * iw) + '" y="' + padT + '" width="' + (iw / n) + '" height="' + ih + '" fill="transparent" data-hit="' + i + '"/>');
+      var lbl = labels[i];
+      if (!opts.everyOther || i % 2 === 0)
+        svg.push('<text class="axis-label" x="' + (padL + (i + 0.5) / n * iw) + '" y="' + (H - 10) + '" text-anchor="middle">' + lbl + '</text>');
+    }
+    (opts.annots || []).forEach(function(a){
+      var x = padL + (a.i + 0.5) / n * iw;
+      var y = padT + ih - (totals[a.i] / max) * ih - 8;
+      svg.push('<text class="annot" x="' + Math.min(x, W - 90) + '" y="' + Math.max(y, 12) + '" text-anchor="' + (a.anchor || 'middle') + '">' + a.t + '</text>');
+    });
+    svg.push('</svg>');
+    el.innerHTML = svg.join('') + '<div class="tip"></div>';
+    var tip = el.querySelector('.tip');
+    el.addEventListener('mousemove', function(e){
+      var t = e.target.getAttribute && (e.target.getAttribute('data-hit') || e.target.getAttribute('data-i'));
+      if (t === null || t === undefined){ tip.style.opacity = 0; return; }
+      var i = +t;
+      var rows = series.map(function(s){ return s.name + ': <b>' + s.data[i].toLocaleString() + '</b>'; }).join('<br>');
+      tip.innerHTML = '<b>' + opts.tipLabel(labels[i], i) + '</b><br>' + rows + '<br>total: <b>' + totals[i].toLocaleString() + '</b>';
+      var r = el.getBoundingClientRect();
+      tip.style.left = (e.clientX - r.left) + 'px';
+      tip.style.top = (e.clientY - r.top - 12) + 'px';
+      tip.style.opacity = 1;
+    });
+    el.addEventListener('mouseleave', function(){ tip.style.opacity = 0; });
+  }
+
+  var weeks = ['Jun 1','Jun 8','Jun 15','Jun 22','Jun 29','Jul 6','Jul 13','Jul 20','Jul 27','Aug 3','Aug 10','Aug 17','Aug 24'];
+  stackedChart(document.getElementById('chartWeeks'), weeks, [
+    { key:'admin', name:'admin (human)', data:[44,0,65,54,0,151,35,49,30,59,162,161,40] },
+    { key:'automation', name:'automation', data:[0,0,0,0,0,136,306,328,224,411,232,95,21] },
+    { key:'api', name:'api', data:[398,0,73,175,0,55,58,55,121,36,249,2157,16] }
+  ], { aria:'Weekly outbound SMS volume stacked by send path', h:300,
+       annots:[{i:11,t:'Tony + invite blasts: 2,413',anchor:'end'},{i:1,t:'silent'},{i:4,t:'silent'}],
+       tipLabel:function(l){ return 'Week of ' + l; } });
+
+  var hrs = []; for (var h = 0; h < 24; h++) hrs.push(h === 0 ? '12a' : h < 12 ? h + 'a' : h === 12 ? '12p' : (h - 12) + 'p');
+  stackedChart(document.getElementById('chartHours'), hrs, [
+    { key:'admin', name:'admin (human)', data:[0,0,0,0,0,0,0,0,0,2,22,27,31,109,95,65,62,69,149,96,94,25,4,0] },
+    { key:'automation', name:'automation', data:[2,2,4,0,0,0,0,255,105,45,114,189,77,109,162,154,223,185,58,21,44,0,4,0] },
+    { key:'api', name:'api', data:[0,0,0,0,0,0,0,0,0,32,44,97,73,939,93,127,66,125,82,664,451,521,79,0] }
+  ], { aria:'Outbound SMS volume by hour of day ET, stacked by send path', h:280, everyOther:true,
+       bands:[[0,8],[21,24]],
+       annots:[{i:7,t:'7am batch',anchor:'middle'},{i:13,t:'Aug 20 wave'},{i:20,t:'Tony blasts',anchor:'middle'}],
+       tipLabel:function(l,i){ return l + ' ET'; } });
+})();
+</script>
+
+</body>
+</html>
